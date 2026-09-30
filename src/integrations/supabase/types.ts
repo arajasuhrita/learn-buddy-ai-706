@@ -14,7 +14,231 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      badges: {
+        Row: {
+          code: string
+          description: string
+          icon: string
+          id: string
+          name: string
+          xp_requirement: number
+        }
+        Insert: {
+          code: string
+          description: string
+          icon: string
+          id?: string
+          name: string
+          xp_requirement?: number
+        }
+        Update: {
+          code?: string
+          description?: string
+          icon?: string
+          id?: string
+          name?: string
+          xp_requirement?: number
+        }
+        Relationships: []
+      }
+      learning_history: {
+        Row: {
+          answer: string
+          created_at: string
+          id: string
+          input_type: string
+          language: string
+          question: string
+          subject: string
+          user_id: string
+        }
+        Insert: {
+          answer: string
+          created_at?: string
+          id?: string
+          input_type?: string
+          language?: string
+          question: string
+          subject: string
+          user_id: string
+        }
+        Update: {
+          answer?: string
+          created_at?: string
+          id?: string
+          input_type?: string
+          language?: string
+          question?: string
+          subject?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "learning_history_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          created_at: string
+          full_name: string
+          grade: string | null
+          id: string
+          learning_speed: string
+          onboarded: boolean
+          preferred_language: string
+          school_name: string | null
+          total_questions: number
+          total_quizzes: number
+          updated_at: string
+          xp: number
+        }
+        Insert: {
+          created_at?: string
+          full_name?: string
+          grade?: string | null
+          id: string
+          learning_speed?: string
+          onboarded?: boolean
+          preferred_language?: string
+          school_name?: string | null
+          total_questions?: number
+          total_quizzes?: number
+          updated_at?: string
+          xp?: number
+        }
+        Update: {
+          created_at?: string
+          full_name?: string
+          grade?: string | null
+          id?: string
+          learning_speed?: string
+          onboarded?: boolean
+          preferred_language?: string
+          school_name?: string | null
+          total_questions?: number
+          total_quizzes?: number
+          updated_at?: string
+          xp?: number
+        }
+        Relationships: []
+      }
+      quiz_results: {
+        Row: {
+          created_at: string
+          grade: string | null
+          id: string
+          percentage: number
+          score: number
+          subject: string
+          topic: string
+          total_questions: number
+          user_id: string
+          xp_earned: number
+        }
+        Insert: {
+          created_at?: string
+          grade?: string | null
+          id?: string
+          percentage: number
+          score: number
+          subject: string
+          topic: string
+          total_questions: number
+          user_id: string
+          xp_earned?: number
+        }
+        Update: {
+          created_at?: string
+          grade?: string | null
+          id?: string
+          percentage?: number
+          score?: number
+          subject?: string
+          topic?: string
+          total_questions?: number
+          user_id?: string
+          xp_earned?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quiz_results_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      recommendations: {
+        Row: {
+          content: string
+          created_at: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          content: string
+          created_at?: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recommendations_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_badges: {
+        Row: {
+          badge_id: string
+          earned_at: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          badge_id: string
+          earned_at?: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          badge_id?: string
+          earned_at?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_badges_badge_id_fkey"
+            columns: ["badge_id"]
+            isOneToOne: false
+            referencedRelation: "badges"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_badges_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
