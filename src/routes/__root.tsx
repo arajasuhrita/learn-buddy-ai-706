@@ -7,7 +7,6 @@ import {
   HeadContent,
   Scripts,
   type ErrorComponentProps,
-  type ErrorComponentProps,
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 
