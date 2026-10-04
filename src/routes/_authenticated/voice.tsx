@@ -52,7 +52,7 @@ function VoiceLearning() {
 
   const start = () => {
     const Ctor = getRecognition();
-    if (!Ctor) return setSupported(false);
+    if (!Ctor) { setSupported(false); return; }
     const rec = new Ctor();
     rec.lang = SPEECH_LOCALE[settings.language] ?? "en-IN";
     rec.interimResults = true;
@@ -76,7 +76,7 @@ function VoiceLearning() {
   const stop = () => { recRef.current?.stop(); setRecording(false); };
 
   const send = async () => {
-    if (transcript.trim().length < 3) return toast.error("We didn't catch a question yet.");
+    if (transcript.trim().length < 3) { toast.error("We didn't catch a question yet."); return; }
     stop();
     setLoading(true);
     setResult(null);

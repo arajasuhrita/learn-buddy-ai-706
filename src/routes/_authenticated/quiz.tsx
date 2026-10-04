@@ -35,7 +35,7 @@ function QuizPage() {
 
   const onGenerate = async (e: FormEvent) => {
     e.preventDefault();
-    if (topic.trim().length < 2) return toast.error("Please enter a topic for your quiz.");
+    if (topic.trim().length < 2) { toast.error("Please enter a topic for your quiz."); return; }
     setBusy("gen");
     setGraded(null);
     try {
