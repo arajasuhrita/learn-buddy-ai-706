@@ -30,8 +30,8 @@ function ImageLearning() {
 
   const onFile = async (file?: File) => {
     if (!file) return;
-    if (!file.type.startsWith("image/")) return toast.error(MESSAGES.invalidImage);
-    if (file.size > 15 * 1024 * 1024) return toast.error(MESSAGES.imageTooLarge);
+    if (!file.type.startsWith("image/")) { toast.error(MESSAGES.invalidImage); return; }
+    if (file.size > 15 * 1024 * 1024) { toast.error(MESSAGES.imageTooLarge); return; }
     try {
       setImage(await compressImage(file));
     } catch (error) {
@@ -41,7 +41,7 @@ function ImageLearning() {
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!image) return toast.error("Please upload an image first.");
+    if (!image) { toast.error("Please upload an image first."); return; }
     setLoading(true);
     setResult(null);
     try {

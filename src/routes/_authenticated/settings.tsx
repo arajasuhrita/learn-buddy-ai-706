@@ -1,0 +1,60 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { Settings, LogOut, KeyRound, User, Type } from "lucide-react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { PageHeader, Panel } from "@/components/edumate/ui";
+import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
+import { useSignOut } from "@/components/edumate/AppShell";
+
+export const Route = createFileRoute("/_authenticated/settings")({
+  head: () => ({ meta: [{ title: "Settings — EduMate AI" }] }),
+  component: SettingsPage,
+});
+
+function SettingsPage() {
+  const signOut = useSignOut();
+  const [large, setLarge] = useState(false);
+
+  useEffect(() => {
+    setLarge(localStorage.getItem("edumate-large-text") === "1");
+  }, []);
+  useEffect(() => {
+    document.documentElement.style.fontSize = large ? "18px" : "";
+    localStorage.setItem("edumate-large-text", large ? "1" : "0");
+  }, [large]);
+
+  const resetPassword = async () => {
+    const { data } = await supabase.auth.getUser();
+    if (!data.user?.email) return;
+    const { error } = await supabase.auth.resetPasswordForEmail(data.user.email, { redirectTo: `${window.location.origin}/auth?mode=login` });
+    if (error) toast.error("We couldn't send the email. Please try again later.");
+    else toast.success("Password reset email sent.");
+  };
+
+  return (
+    <div className="max-w-2xl space-y-5">
+      <PageHeader icon={Settings} title="Settings" />
+      <Panel>
+        <h2 className="flex items-center gap-2 text-lg font-semibold"><User className="size-5" /> Profile & language</h2>
+        <p className="mt-1 text-sm text-muted-foreground">Change your name, class, language and learning speed.</p>
+        <Button asChild variant="outline" className="mt-4"><Link to="/profile">Edit profile</Link></Button>
+      </Panel>
+      <Panel>
+        <h2 className="flex items-center gap-2 text-lg font-semibold"><Type className="size-5" /> Accessibility</h2>
+        <div className="mt-4 flex items-center justify-between">
+          <Label htmlFor="large-text">Larger text</Label>
+          <Switch id="large-text" checked={large} onCheckedChange={setLarge} />
+        </div>
+      </Panel>
+      <Panel>
+        <h2 className="flex items-center gap-2 text-lg font-semibold"><KeyRound className="size-5" /> Account security</h2>
+        <p className="mt-1 text-sm text-muted-foreground">We'll email you a secure link to change your password.</p>
+        <Button variant="outline" className="mt-4" onClick={resetPassword}>Send password reset email</Button>
+      </Panel>
+      <Button variant="destructive" onClick={signOut}><LogOut /> Log out</Button>
+    </div>
+  );
+}

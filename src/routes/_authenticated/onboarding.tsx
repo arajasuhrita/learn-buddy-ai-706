@@ -39,7 +39,7 @@ export function ProfileForm({ submitLabel, onSaved }: { submitLabel: string; onS
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!profile) return;
-    if (name.trim().length < 2) return toast.error("Please enter your name.");
+    if (name.trim().length < 2) { toast.error("Please enter your name."); return; }
     setSaving(true);
     const { error } = await supabase
       .from("profiles")
@@ -53,7 +53,7 @@ export function ProfileForm({ submitLabel, onSaved }: { submitLabel: string; onS
       })
       .eq("id", profile.id);
     setSaving(false);
-    if (error) return toast.error("We couldn't save your profile. Please try again.");
+    if (error) { toast.error("We couldn't save your profile. Please try again."); return; }
     await queryClient.invalidateQueries({ queryKey: ["profile"] });
     toast.success("Profile saved!");
     onSaved();

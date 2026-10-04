@@ -28,7 +28,7 @@ function Tutor() {
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (question.trim().length < 3) return toast.error("Please type a question first.");
+    if (question.trim().length < 3) { toast.error("Please type a question first."); return; }
     setLoading(true);
     setResult(null);
     try {
