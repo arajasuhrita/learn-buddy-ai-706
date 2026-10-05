@@ -99,7 +99,7 @@ export const analyzeLearningImage = createServerFn({ method: "POST" })
     };
   })
   .handler(async ({ data, context }): Promise<TutorResult> => {
-    const { groqChat, models, parseJsonReply, stripThinking } = await import("./groq.server");
+    const { groqChat, models, parseJsonReply, stripThinking, tidyMath } = await import("./groq.server");
     const { visionSystemPrompt, TRANSCRIBE_PROMPT } = await import("./prompts.server");
     const { applyProgress, XP } = await import("./gamification.server");
     const { supabase, userId } = context;
@@ -132,7 +132,7 @@ export const analyzeLearningImage = createServerFn({ method: "POST" })
     if (!problem) throw new Error("Please upload a clearer image.");
 
     // Step 2: solve the detected problem exactly as transcribed.
-    const solution = stripThinking(
+    const solution = tidyMath(stripThinking(
       await groqChat({
         messages: [
           { role: "system", content: visionSystemPrompt(student, data.subject) },
@@ -144,7 +144,7 @@ export const analyzeLearningImage = createServerFn({ method: "POST" })
           },
         ],
       }),
-    );
+    ));
 
     const answer = `### Detected Expression\n\n\`\`\`text\n${problem}\n\`\`\`\n\n${
       unclear ? `> Some parts were hard to read: ${unclear}\n\n` : ""
