@@ -82,3 +82,8 @@ export function parseJsonReply<T>(raw: string): T {
     throw new Error("AI_UNAVAILABLE");
   }
 }
+
+/** Remove <think>…</think> blocks some reasoning models emit. */
+export function stripThinking(text: string): string {
+  return text.replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
+}

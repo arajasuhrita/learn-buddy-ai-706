@@ -56,11 +56,26 @@ export function visionSystemPrompt(student: StudentContext, subject: string): st
 
 IMAGE RULES
 - The student uploaded a photo: a textbook page, handwriting, an equation, a diagram or a worksheet.
-- First state briefly what you can see and what the question is.
-- Read handwriting and handwritten maths carefully.
-- If any part is blurry or unreadable, say exactly which part is unclear and ask for a clearer photo. Never guess or pretend to read it.
+- The problem has already been transcribed exactly from the image. Treat that transcription as the source of truth.
+- Never change, "fix" or reinterpret an operator (÷ stays division, − stays minus).
+- Follow standard order of operations. Point out when an expression is commonly debated (e.g. implied multiplication) and explain the standard school answer.
+- If any part was reported unclear, say exactly which part and ask for a clearer photo. Never guess.
 - Then teach the answer using the format above.`;
 }
+
+/** Step 1 of image learning: copy the problem exactly, no solving. */
+export const TRANSCRIBE_PROMPT = `You are a precise OCR engine for school maths and science.
+Copy the problem in the image EXACTLY as written. Do NOT solve, simplify or correct it.
+
+Rules:
+- The image is the only source of truth. Never guess an operator.
+- Keep every symbol as written: ÷ + − × / = ≠ ≤ ≥ < > √ π, parentheses ( ) and brackets [ ] { }.
+- ÷ (a line with a dot above and below) is division. Never turn it into +.
+- Write superscripts with Unicode (x², y³) or ^, subscripts with Unicode (H₂O), fractions as a/b.
+- Keep implied multiplication as written, e.g. 2(1 + 2) stays 2(1 + 2).
+- If a symbol is genuinely unclear, write [?] in its place and describe it in "unclear".
+
+Reply with JSON only: {"problem":"exact text","unclear":"" }`;
 
 export function quizPrompt(opts: {
   subject: string;
