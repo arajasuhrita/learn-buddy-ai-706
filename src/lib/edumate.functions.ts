@@ -99,8 +99,8 @@ export const analyzeLearningImage = createServerFn({ method: "POST" })
     };
   })
   .handler(async ({ data, context }): Promise<TutorResult> => {
-    const { groqChat, models } = await import("./groq.server");
-    const { visionSystemPrompt } = await import("./prompts.server");
+    const { groqChat, models, parseJsonReply, stripThinking, tidyMath } = await import("./groq.server");
+    const { visionSystemPrompt, TRANSCRIBE_PROMPT } = await import("./prompts.server");
     const { applyProgress, XP } = await import("./gamification.server");
     const { supabase, userId } = context;
 
@@ -109,24 +109,51 @@ export const analyzeLearningImage = createServerFn({ method: "POST" })
     if (data.grade) student.grade = data.grade;
 
     const asked = data.question || "Please explain what is in this image and help me solve it.";
-    const answer = await groqChat({
+
+    // Step 1: exact transcription only. The typed/spoken question never overrides it.
+    const raw = await groqChat({
       model: models().vision,
+      temperature: 0,
+      json: true,
       messages: [
-        { role: "system", content: visionSystemPrompt(student, data.subject) },
+        { role: "system", content: TRANSCRIBE_PROMPT },
         {
           role: "user",
           content: [
-            { type: "text", text: asked },
+            { type: "text", text: "Transcribe the problem in this image exactly. JSON only." },
             { type: "image_url", image_url: { url: data.image } },
           ],
         },
       ],
     });
+    const ocr = parseJsonReply<{ problem?: string; unclear?: string }>(stripThinking(raw));
+    const problem = String(ocr.problem ?? "").trim();
+    const unclear = String(ocr.unclear ?? "").trim();
+    if (!problem) throw new Error("Please upload a clearer image.");
+
+    // Step 2: solve the detected problem exactly as transcribed.
+    const solution = tidyMath(stripThinking(
+      await groqChat({
+        messages: [
+          { role: "system", content: visionSystemPrompt(student, data.subject) },
+          {
+            role: "user",
+            content: `The problem detected in the student's image is EXACTLY:\n${problem}\n\n${
+              unclear ? `Unclear parts reported by the reader: ${unclear}. Tell the student about them before solving and do not silently guess.\n\n` : ""
+            }The student's instruction: "${asked}"\nThe instruction only says what to do; the problem above is the source of truth. Solve it exactly as written, never change any operator. Do not restate a "Detected Expression" heading.`,
+          },
+        ],
+      }),
+    ));
+
+    const answer = `### Detected Expression\n\n\`\`\`text\n${problem}\n\`\`\`\n\n${
+      unclear ? `> Some parts were hard to read: ${unclear}\n\n` : ""
+    }${solution}`;
 
     const { error } = await supabase.from("learning_history").insert({
       user_id: userId,
       subject: data.subject,
-      question: `[Image] ${asked}`,
+      question: `[Image] ${asked} — ${problem}`,
       answer,
       input_type: "image",
       language: student.language,

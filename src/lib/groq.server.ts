@@ -31,6 +31,7 @@ export async function groqChat(opts: {
   }
 
   let response: Response;
+  for (let attempt = 0; ; attempt++) {
   try {
     response = await fetch(GROQ_URL, {
       method: "POST",
@@ -49,6 +50,15 @@ export async function groqChat(opts: {
   } catch (error) {
     console.error("Groq request failed", error);
     throw new Error("AI_UNAVAILABLE");
+  }
+  // One bounded retry when Groq's per-minute limit is hit.
+  if (response.status === 429 && attempt === 0) {
+    const wait = Math.min(15, Number(response.headers.get("retry-after")) || 8);
+    await response.text().catch(() => "");
+    await new Promise((r) => setTimeout(r, wait * 1000));
+    continue;
+  }
+  break;
   }
 
   if (!response.ok) {
@@ -81,4 +91,24 @@ export function parseJsonReply<T>(raw: string): T {
     }
     throw new Error("AI_UNAVAILABLE");
   }
+}
+
+/** Remove <think>…</think> blocks some reasoning models emit. */
+export function stripThinking(text: string): string {
+  return text.replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
+}
+
+/** Turn stray LaTeX the model sometimes emits into plain readable maths. */
+export function tidyMath(text: string): string {
+  return text
+    .replace(/\\times/g, "×")
+    .replace(/\\div/g, "÷")
+    .replace(/\\cdot/g, "·")
+    .replace(/\\le(q)?\b/g, "≤")
+    .replace(/\\ge(q)?\b/g, "≥")
+    .replace(/\\neq/g, "≠")
+    .replace(/\\sqrt\{([^}]*)\}/g, "√($1)")
+    .replace(/\\frac\{([^}]*)\}\{([^}]*)\}/g, "($1)/($2)")
+    .replace(/\\[()\[\]]/g, "")
+    .replace(/\$\$?/g, "");
 }

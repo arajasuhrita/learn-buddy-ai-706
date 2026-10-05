@@ -63,14 +63,21 @@ function VoiceLearning() {
       setTranscript(text);
     };
     rec.onerror = (e) => {
-      if (e.error === "not-allowed") toast.error("Please allow microphone access to use voice.");
+      if (e.error === "not-allowed" || e.error === "service-not-allowed") toast.error("Microphone access was blocked. Allow it in your browser settings, or type your question below.");
+      else if (e.error === "no-speech") toast.error("We didn't hear anything. Please try again a little louder.");
+      else if (e.error === "audio-capture") toast.error("No microphone was found. You can type your question below.");
+      else if (e.error === "network") toast.error("Voice needs an internet connection. You can type your question below.");
       setRecording(false);
     };
     rec.onend = () => setRecording(false);
     recRef.current = rec;
     setTranscript("");
-    rec.start();
-    setRecording(true);
+    try {
+      rec.start();
+      setRecording(true);
+    } catch {
+      toast.error("Couldn't start the microphone. Please try again.");
+    }
   };
 
   const stop = () => { recRef.current?.stop(); setRecording(false); };
