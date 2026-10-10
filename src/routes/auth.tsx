@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/edumate/PasswordInput";
 import { Label } from "@/components/ui/label";
 import { Logo, Spinner } from "@/components/edumate/ui";
 import { MESSAGES } from "@/lib/edumate";
@@ -29,6 +30,8 @@ function AuthPage() {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [duplicate, setDuplicate] = useState(false);
+  const [checkEmail, setCheckEmail] = useState<string | null>(null);
   const isRegister = mode === "register";
 
   useEffect(() => {
@@ -39,7 +42,9 @@ function AuthPage() {
 
   const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (loading) return;
     setError(null);
+    setDuplicate(false);
     const form = new FormData(e.currentTarget);
     const email = String(form.get("email") ?? "").trim();
     const password = String(form.get("password") ?? "");
@@ -47,6 +52,7 @@ function AuthPage() {
     if (isRegister) {
       const fullName = String(form.get("full_name") ?? "").trim();
       const confirm = String(form.get("confirm") ?? "");
+      if (!/^\S+@\S+\.\S+$/.test(email)) return setError("Please enter a valid email address.");
       if (fullName.length < 2) return setError("Please enter your full name.");
       if (password.length < 8) return setError("Password must be at least 8 characters.");
       if (password !== confirm) return setError("Passwords do not match.");
@@ -54,14 +60,19 @@ function AuthPage() {
       const { data, error: signUpError } = await supabase.auth.signUp({
         email,
         password,
-        options: { data: { full_name: fullName }, emailRedirectTo: `${window.location.origin}/dashboard` },
+        options: { data: { full_name: fullName }, emailRedirectTo: `${window.location.origin}/auth?mode=login` },
       });
       setLoading(false);
-      if (signUpError) return setError(signUpError.message);
-      if (!data.session) {
-        toast.success("Account created! Check your email to confirm, then log in.");
-        return navigate({ to: "/auth", search: { mode: "login" } });
+      if (signUpError) {
+        if (/already|registered|exists/i.test(signUpError.message)) return setDuplicate(true);
+        if (/fetch|network/i.test(signUpError.message)) return setError(MESSAGES.network);
+        if (/weak|pwned|leaked|known/i.test(signUpError.message)) return setError("This password is too easy to guess. Please choose a stronger one.");
+        if (signUpError.status === 429) return setError("Too many attempts. Please wait a few minutes and try again.");
+        return setError("We couldn't create your account. Please try again.");
       }
+      // With email confirmation on, an existing email returns a user with no identities.
+      if (data.user && (data.user.identities?.length ?? 0) === 0) return setDuplicate(true);
+      if (!data.session) return setCheckEmail(email);
       toast.success("Welcome to EduMate!");
       return navigate({ to: "/onboarding" });
     }
@@ -69,7 +80,11 @@ function AuthPage() {
     setLoading(true);
     const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
     setLoading(false);
-    if (signInError) return setError(/fetch/i.test(signInError.message) ? MESSAGES.network : MESSAGES.auth);
+    if (signInError) {
+      if (/fetch|network/i.test(signInError.message)) return setError(MESSAGES.network);
+      if (/not confirmed/i.test(signInError.message)) return setError("Please confirm your email first. Check your inbox for the link.");
+      return setError(MESSAGES.auth);
+    }
     navigate({ to: "/dashboard" });
   };
 
@@ -105,13 +120,34 @@ function AuthPage() {
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="password">Password</Label>
-              <Input id="password" name="password" type="password" autoComplete={isRegister ? "new-password" : "current-password"} required className="h-11 rounded-xl" />
+              <PasswordInput id="password" name="password" autoComplete={isRegister ? "new-password" : "current-password"} required className="h-11 rounded-xl" />
+              {isRegister ? (
+                <p className="text-xs text-muted-foreground">At least 8 characters.</p>
+              ) : (
+                <div className="text-right">
+                  <Link to="/forgot-password" className="text-sm font-medium text-primary underline-offset-4 hover:underline">Forgot Password?</Link>
+                </div>
+              )}
             </div>
             {isRegister && (
               <div className="space-y-1.5">
                 <Label htmlFor="confirm">Confirm password</Label>
-                <Input id="confirm" name="confirm" type="password" autoComplete="new-password" required className="h-11 rounded-xl" />
+                <PasswordInput id="confirm" name="confirm" autoComplete="new-password" required className="h-11 rounded-xl" />
               </div>
+            )}
+            {duplicate && (
+              <div role="alert" className="rounded-xl bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                An account with this email may already exist. Please log in or use Forgot Password.
+                <div className="mt-2 flex gap-4 font-semibold">
+                  <Link to="/auth" search={{ mode: "login" }} className="underline underline-offset-4">Log in</Link>
+                  <Link to="/forgot-password" className="underline underline-offset-4">Forgot Password</Link>
+                </div>
+              </div>
+            )}
+            {checkEmail && (
+              <p role="status" className="rounded-xl bg-accent px-3 py-2 text-sm text-accent-foreground">
+                Account created! We sent a confirmation link to {checkEmail}. Open it to activate your account, then log in.
+              </p>
             )}
             {error && <p role="alert" className="rounded-xl bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>}
             <Button type="submit" disabled={loading} className="h-12 w-full rounded-xl text-base">

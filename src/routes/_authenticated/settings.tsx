@@ -29,7 +29,7 @@ function SettingsPage() {
   const resetPassword = async () => {
     const { data } = await supabase.auth.getUser();
     if (!data.user?.email) return;
-    const { error } = await supabase.auth.resetPasswordForEmail(data.user.email, { redirectTo: `${window.location.origin}/auth?mode=login` });
+    const { error } = await supabase.auth.resetPasswordForEmail(data.user.email, { redirectTo: `${window.location.origin}/reset-password` });
     if (error) toast.error("We couldn't send the email. Please try again later.");
     else toast.success("Password reset email sent.");
   };
