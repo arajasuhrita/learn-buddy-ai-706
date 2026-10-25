@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Settings, LogOut, KeyRound, User, Type } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -7,6 +7,7 @@ import { PageHeader, Panel } from "@/components/edumate/ui";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
+import { PasswordInput } from "@/components/edumate/PasswordInput";
 import { useSignOut } from "@/components/edumate/AppShell";
 
 export const Route = createFileRoute("/_authenticated/settings")({

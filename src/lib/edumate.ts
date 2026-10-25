@@ -1,6 +1,6 @@
 /** Shared, client-safe constants and types for EduMate AI. */
 
-export const SUBJECTS = ["Mathematics", "Physics", "Chemistry"] as const;
+export const SUBJECTS = ["Telugu", "Hindi", "English", "Mathematics", "Physics", "Chemistry", "Biology", "Social Studies"] as const;
 export type Subject = (typeof SUBJECTS)[number];
 
 export const GRADES = Array.from({ length: 12 }, (_, i) => `Class ${i + 1}`);
