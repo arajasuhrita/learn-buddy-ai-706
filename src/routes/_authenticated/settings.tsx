@@ -56,14 +56,19 @@ function SettingsPage() {
 
       // Verify the current password by re-authenticating before updating.
       const { error: verifyError } = await supabase.auth.signInWithPassword({ email, password: current });
-      if (verifyError) return toast.error("Your current password is incorrect.");
+      if (verifyError) {
+        toast.error("Your current password is incorrect.");
+        return;
+      }
 
       const { error: updateError } = await supabase.auth.updateUser({ password: next });
       if (updateError) {
         if (/weak|pwned|leaked|known|easy/i.test(updateError.message)) {
-          return toast.error("This password is too easy to guess. Please choose a stronger one.");
+          toast.error("This password is too easy to guess. Please choose a stronger one.");
+        } else {
+          toast.error("We couldn't change your password. Please try again.");
         }
-        return toast.error("We couldn't change your password. Please try again.");
+        return;
       }
       event.currentTarget.reset();
       toast.success("Your password has been changed.");
