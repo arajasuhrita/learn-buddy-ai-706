@@ -35,6 +35,43 @@ function SettingsPage() {
     else toast.success("Password reset email sent.");
   };
 
+  const [changing, setChanging] = useState(false);
+
+  const changePassword = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const current = String(form.get("current-password") ?? "");
+    const next = String(form.get("new-password") ?? "");
+    const confirm = String(form.get("confirm-new-password") ?? "");
+
+    if (next.length < 8) return toast.error("New password must be at least 8 characters.");
+    if (next !== confirm) return toast.error("New passwords do not match.");
+    if (next === current) return toast.error("New password must be different from your current password.");
+
+    setChanging(true);
+    try {
+      const { data } = await supabase.auth.getUser();
+      const email = data.user?.email;
+      if (!email) throw new Error("no-email");
+
+      // Verify the current password by re-authenticating before updating.
+      const { error: verifyError } = await supabase.auth.signInWithPassword({ email, password: current });
+      if (verifyError) return toast.error("Your current password is incorrect.");
+
+      const { error: updateError } = await supabase.auth.updateUser({ password: next });
+      if (updateError) {
+        if (/weak|pwned|leaked|known|easy/i.test(updateError.message)) {
+          return toast.error("This password is too easy to guess. Please choose a stronger one.");
+        }
+        return toast.error("We couldn't change your password. Please try again.");
+      }
+      event.currentTarget.reset();
+      toast.success("Your password has been changed.");
+    } finally {
+      setChanging(false);
+    }
+  };
+
   return (
     <div className="max-w-2xl space-y-5">
       <PageHeader icon={Settings} title="Settings" />
