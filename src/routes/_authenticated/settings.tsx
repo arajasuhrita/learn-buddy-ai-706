@@ -44,9 +44,9 @@ function SettingsPage() {
     const next = String(form.get("new-password") ?? "");
     const confirm = String(form.get("confirm-new-password") ?? "");
 
-    if (next.length < 8) return toast.error("New password must be at least 8 characters.");
-    if (next !== confirm) return toast.error("New passwords do not match.");
-    if (next === current) return toast.error("New password must be different from your current password.");
+    if (next.length < 8) { toast.error("New password must be at least 8 characters."); return; }
+    if (next !== confirm) { toast.error("New passwords do not match."); return; }
+    if (next === current) { toast.error("New password must be different from your current password."); return; }
 
     setChanging(true);
     try {
