@@ -89,8 +89,26 @@ function SettingsPage() {
       </Panel>
       <Panel>
         <h2 className="flex items-center gap-2 text-lg font-semibold"><KeyRound className="size-5" /> Account security</h2>
-        <p className="mt-1 text-sm text-muted-foreground">We'll email you a secure link to change your password.</p>
-        <Button variant="outline" className="mt-4" onClick={resetPassword}>Send password reset email</Button>
+        <p className="mt-1 text-sm text-muted-foreground">Change your password directly, or use a reset email if you've forgotten it.</p>
+        <form onSubmit={changePassword} className="mt-4 space-y-4">
+          <div className="space-y-1.5">
+            <Label htmlFor="current-password">Current password</Label>
+            <PasswordInput id="current-password" name="current-password" autoComplete="current-password" required className="h-11 rounded-xl" />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="new-password">New password</Label>
+            <PasswordInput id="new-password" name="new-password" autoComplete="new-password" required className="h-11 rounded-xl" />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="confirm-new-password">Confirm new password</Label>
+            <PasswordInput id="confirm-new-password" name="confirm-new-password" autoComplete="new-password" required className="h-11 rounded-xl" />
+          </div>
+          <Button type="submit" disabled={changing}>{changing ? "Changing…" : "Change Password"}</Button>
+        </form>
+        <div className="mt-6 border-t pt-4">
+          <p className="text-sm text-muted-foreground">Forgot your current password? We'll email you a secure reset link instead.</p>
+          <Button variant="outline" className="mt-3" onClick={resetPassword}>Send password reset email</Button>
+        </div>
       </Panel>
       <Button variant="destructive" onClick={signOut}><LogOut /> Log out</Button>
     </div>
