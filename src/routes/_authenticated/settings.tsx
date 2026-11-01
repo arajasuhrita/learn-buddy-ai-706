@@ -35,6 +35,48 @@ function SettingsPage() {
     else toast.success("Password reset email sent.");
   };
 
+  const [changing, setChanging] = useState(false);
+
+  const changePassword = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const current = String(form.get("current-password") ?? "");
+    const next = String(form.get("new-password") ?? "");
+    const confirm = String(form.get("confirm-new-password") ?? "");
+
+    if (next.length < 8) { toast.error("New password must be at least 8 characters."); return; }
+    if (next !== confirm) { toast.error("New passwords do not match."); return; }
+    if (next === current) { toast.error("New password must be different from your current password."); return; }
+
+    setChanging(true);
+    try {
+      const { data } = await supabase.auth.getUser();
+      const email = data.user?.email;
+      if (!email) throw new Error("no-email");
+
+      // Verify the current password by re-authenticating before updating.
+      const { error: verifyError } = await supabase.auth.signInWithPassword({ email, password: current });
+      if (verifyError) {
+        toast.error("Your current password is incorrect.");
+        return;
+      }
+
+      const { error: updateError } = await supabase.auth.updateUser({ password: next });
+      if (updateError) {
+        if (/weak|pwned|leaked|known|easy/i.test(updateError.message)) {
+          toast.error("This password is too easy to guess. Please choose a stronger one.");
+        } else {
+          toast.error("We couldn't change your password. Please try again.");
+        }
+        return;
+      }
+      event.currentTarget.reset();
+      toast.success("Your password has been changed.");
+    } finally {
+      setChanging(false);
+    }
+  };
+
   return (
     <div className="max-w-2xl space-y-5">
       <PageHeader icon={Settings} title="Settings" />
@@ -52,8 +94,26 @@ function SettingsPage() {
       </Panel>
       <Panel>
         <h2 className="flex items-center gap-2 text-lg font-semibold"><KeyRound className="size-5" /> Account security</h2>
-        <p className="mt-1 text-sm text-muted-foreground">We'll email you a secure link to change your password.</p>
-        <Button variant="outline" className="mt-4" onClick={resetPassword}>Send password reset email</Button>
+        <p className="mt-1 text-sm text-muted-foreground">Change your password directly, or use a reset email if you've forgotten it.</p>
+        <form onSubmit={changePassword} className="mt-4 space-y-4">
+          <div className="space-y-1.5">
+            <Label htmlFor="current-password">Current password</Label>
+            <PasswordInput id="current-password" name="current-password" autoComplete="current-password" required className="h-11 rounded-xl" />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="new-password">New password</Label>
+            <PasswordInput id="new-password" name="new-password" autoComplete="new-password" required className="h-11 rounded-xl" />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="confirm-new-password">Confirm new password</Label>
+            <PasswordInput id="confirm-new-password" name="confirm-new-password" autoComplete="new-password" required className="h-11 rounded-xl" />
+          </div>
+          <Button type="submit" disabled={changing}>{changing ? "Changing…" : "Change Password"}</Button>
+        </form>
+        <div className="mt-6 border-t pt-4">
+          <p className="text-sm text-muted-foreground">Forgot your current password? We'll email you a secure reset link instead.</p>
+          <Button variant="outline" className="mt-3" onClick={resetPassword}>Send password reset email</Button>
+        </div>
       </Panel>
       <Button variant="destructive" onClick={signOut}><LogOut /> Log out</Button>
     </div>
